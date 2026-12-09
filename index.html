@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPU SIMULATOR</title>
+<style>
+:root{--pn:#0c1633;--bl:#3b82f6;--pu:#8b5cf6;--gr:#22c55e;--rd:#ef4444;--tx:#e6ecff;--mu:#8fa0c8}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 15% 0,#14246b66,transparent 50%),radial-gradient(circle at 95% 100%,#5b21b655,transparent 50%),#050a1a;color:var(--tx);font:clamp(16px,1.45vw,24px)/1.4 system-ui,Segoe UI,sans-serif;min-height:100vh;padding-bottom:100px}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#3b82f614 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#3b82f614 1px,transparent 1px) 0 0/44px 44px}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 18px;background:#050a1ae8;border-bottom:1px solid #3b82f655;backdrop-filter:blur(6px)}
+.logo{font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,var(--bl),var(--pu),var(--gr));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.4em}
+#scores{display:flex;gap:10px;flex-wrap:wrap}
+.tc{padding:6px 16px;border-radius:12px;border:2px solid #3b82f655;background:var(--pn);transition:.3s}
+.tc b{color:var(--gr);margin-left:8px;font-size:1.2em}
+.tc.on{border-color:var(--pu);box-shadow:0 0 22px #8b5cf6aa;transform:scale(1.06)}
+#tm{font:700 1.5em ui-monospace,monospace;color:var(--bl);padding:4px 14px;border:2px solid var(--bl);border-radius:10px}
+main{position:relative;max-width:1250px;margin:0 auto;padding:22px 16px}
+h1{font-size:clamp(28px,4.5vw,64px);text-align:center;letter-spacing:4px}
+h2{font-size:1.7em;margin-bottom:4px}
+.sub{color:var(--mu);margin-bottom:16px}
+.hero{text-align:center}
+.hero p{font-size:1.3em;color:var(--mu);margin:8px 0 24px}
+.chip4{display:inline-block;width:120px;height:120px;margin:10px;border-radius:22px;border:3px solid var(--bl);position:relative;box-shadow:0 0 30px #3b82f6aa,inset 0 0 25px #8b5cf655;animation:glow 2.4s infinite alternate}
+.chip4:after{content:"CPU";position:absolute;inset:0;display:grid;place-items:center;font-weight:900;color:var(--bl);letter-spacing:2px}
+@keyframes glow{to{box-shadow:0 0 55px #8b5cf6,inset 0 0 35px #22c55e66;border-color:var(--pu)}}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:20px 0}
+.team{background:var(--pn);border:3px solid #3b82f655;border-radius:18px;padding:22px;cursor:pointer;text-align:center;transition:.25s}
+.team:hover{transform:translateY(-4px)}
+.team.on{border-color:var(--gr);box-shadow:0 0 28px #22c55e88}
+.team .n{font-size:1.6em;font-weight:800}.team .s{font-size:2.2em;color:var(--gr);font-weight:900}
+.btn{background:linear-gradient(90deg,var(--bl),var(--pu));color:#fff;border:0;border-radius:12px;padding:12px 26px;font:inherit;font-weight:700;cursor:pointer;transition:.2s}
+.btn:hover{filter:brightness(1.2);transform:scale(1.04)}
+.btn.big{font-size:1.4em;padding:16px 44px}
+.btn.alt{background:#1a274f;border:2px solid var(--bl)}.btn.red{background:#7f1d1d}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.rank{max-width:520px;margin:24px auto;text-align:left}
+.rank div{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #3b82f633}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.it{background:var(--pn);border:2px solid var(--bl);border-radius:12px;padding:12px 16px;margin-bottom:10px;cursor:pointer;user-select:none;transition:.2s}
+.it:hover{border-color:var(--pu)}
+.it.sel{border-color:var(--pu);box-shadow:0 0 18px var(--pu);transform:scale(1.03)}
+.it.ok,.chip.ok,.slot.ok{background:#14532d;border-color:var(--gr);cursor:default;box-shadow:0 0 14px #22c55e88}
+.it.bad,.chip.bad,.slot.bad{background:#7f1d1d;border-color:var(--rd);animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.it small{display:block;color:var(--mu);font-size:.75em}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
+.slot{min-height:64px;display:grid;place-items:center;border:2px dashed var(--pu);border-radius:12px;padding:8px;cursor:pointer;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;background:var(--pn);padding:10px 14px;border-radius:12px}
+.row>b{width:100px}
+.chip{padding:6px 16px;border:2px solid var(--bl);border-radius:20px;cursor:pointer;transition:.2s;background:#0a1230}
+.chip.on{background:var(--bl)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:12px 0}
+.ps{padding:10px 22px;border-radius:12px;border:2px solid #3b82f655;color:var(--mu);font-weight:800;transition:.4s}
+.ps.act{border-color:var(--pu);color:#fff;background:#4c1d95;box-shadow:0 0 26px var(--pu);animation:pl 1s infinite alternate}
+.ps.dn{border-color:var(--gr);color:var(--gr)}
+@keyframes pl{to{transform:scale(1.1)}}
+.ar{width:34px;height:4px;background:linear-gradient(90deg,var(--bl),var(--pu),var(--bl));background-size:200%;animation:fl 1s linear infinite}
+@keyframes fl{to{background-position:-200%}}
+.regs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.reg{background:var(--pn);border:3px solid var(--bl);border-radius:16px;padding:14px;text-align:center;transition:.3s}
+.reg b{display:block;font-size:2.4em;color:var(--gr)}
+.reg.tgt{border-color:var(--pu);cursor:pointer;animation:pl .8s infinite alternate}
+.reg.pop{animation:pop .8s}
+@keyframes pop{30%{transform:scale(1.18);box-shadow:0 0 40px var(--gr)}}
+.cpu{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.box{background:#0a1230;border:2px solid var(--pu);border-radius:12px;padding:8px 18px;font-family:ui-monospace,monospace}
+ol.ins{list-style:none;padding:0;margin:10px 0}
+ol.ins li{padding:6px 14px;border-radius:8px;font-family:ui-monospace,monospace;color:var(--mu)}
+ol.ins li.cur{background:#1e3a8a;color:#fff;border-left:5px solid var(--pu)}
+ol.ins li.dn{color:var(--gr);text-decoration:line-through}
+input{font:inherit;padding:10px;width:130px;border-radius:10px;border:2px solid var(--bl);background:#0a1230;color:#fff;text-align:center}
+#msg{margin:14px 0;padding:12px 16px;border-radius:12px;background:#0a1230;min-height:3em}
+#msg.bad{background:#7f1d1d}#msg.ok{background:#14532d}
+#bar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;background:#050a1af5;border-top:1px solid var(--pu)}
+#bar .btn{padding:8px 14px;font-size:.8em}
+.ov{position:fixed;inset:0;z-index:20;background:#000d;display:none;place-items:center;text-align:center}
+.ov.show{display:grid}
+.ov .card{background:var(--pn);border:2px solid var(--pu);border-radius:18px;padding:28px;max-width:92vw;overflow:auto}
+table{border-collapse:collapse;margin:12px auto}
+td,th{padding:8px 16px;border:1px solid #3b82f655}
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:24px 0}
+.pod div{width:min(28vw,230px);text-align:center;border-radius:14px 14px 0 0;padding:12px;background:linear-gradient(#4c1d95,#1e3a8a)}
+.pod .p1{height:230px;background:linear-gradient(#ca8a04,#7c5a06)}.pod .p2{height:170px}.pod .p3{height:130px}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.conf s{position:absolute;top:-20px;width:10px;height:18px;animation:fall 4s linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<header><div class="logo">CPU SIMULATOR</div><div id="scores"></div><div id="tm">00:00</div></header>
+<main id="main"></main>
+<div id="bar">
+<button class="btn" id="bStart">▶ Oʻyinni boshlash</button>
+<button class="btn alt" id="bPause">⏸ Pauza</button>
+<button class="btn alt" id="bResume">⏯ Davom ettirish</button>
+<button class="btn alt" id="bNext">⏭ Keyingi bosqich</button>
+<button class="btn alt" id="bTeam">🔄 Jamoani almashtirish</button>
+<button class="btn alt" id="bRes">📊 Natijalar</button>
+<button class="btn red" id="bReset">♻ Qayta boshlash</button>
+</div>
+<div class="ov" id="pause"><div class="card"><h1>⏸ PAUZA</h1><br><button class="btn big" onclick="setPause(false)">Davom ettirish</button></div></div>
+<div class="ov" id="modal"><div class="card"><h2>Barcha natijalar</h2><div id="mt"></div><br><button class="btn" onclick="$('#modal').classList.remove('show')">Yopish</button></div></div>
+<div class="ov" id="rst"><div class="card"><h2>Oʻyinni qayta boshlash</h2><p class="sub">Barcha natijalar oʻchiriladi. Davom etasizmi?</p><button class="btn red" id="rYes">Ha, qayta boshlash</button> <button class="btn alt" id="rNo">Bekor qilish</button></div></div>
+<script>
+const $=s=>document.querySelector(s),KEY='cpuSimV1';
+const BN=['CPU COMPONENTS','MACHINE CYCLE','CPU EXECUTION CHALLENGE','BONUS SAVOL'];
+const C=[['ALU','Arifmetik va mantiqiy amallarni bajaradi.'],['Control Unit (CU)','Buyruqlarni boshqaradi.'],['Registers','Tezkor vaqtinchalik maʼlumotlarni saqlaydi.'],['Cache','Tez-tez kerak boʻladigan maʼlumotlarni saqlaydi.'],['PC (Program Counter)','Keyingi bajariladigan buyruq manzilini koʻrsatadi.'],['IR (Instruction Register)','Hozir bajarilayotgan buyruqni saqlaydi.'],['RAM','Buyruqlar va maʼlumotlarni saqlaydi.']];
+const PERM=[[3,0,6,1,5,2,4],[5,2,4,6,0,3,1],[1,4,0,5,3,6,2]];
+const ST=[['FETCH','Buyruq xotiradan olinadi.'],['DECODE','Control Unit buyruqni tahlil qiladi.'],['EXECUTE','ALU kerakli amalni bajaradi.'],['STORE','Natija registrga yoziladi.']];
+const SH=[[2,0,3,1],[3,1,0,2],[1,3,2,0]];
+const CO=['PC','Xotira','IR','CU','ALU','Registr'],ANS=[[0,1,2],[3],[4],[5]];
+const TASK=[{r:[4,6,3],i:[['ADD',0,1],['SUB',0,2],['ADD',1,2]]},{r:[10,3,2],i:[['SUB',0,1],['ADD',1,2],['ADD',0,1]]},{r:[15,5,4],i:[['ADD',2,1],['SUB',0,2],['ADD',0,1]]}];
+const EXP=[[7,9,3],[12,5,2],[11,5,9]];
+const BQ=[{q:'Protsessor kerakli maʼlumotni Cache xotirada topsa, bu qanday nomlanadi?',o:['Cache Miss','Cache Hit','Pipeline stall','Cache Flush'],a:1,t:'Cache Hit va Cache Miss'},
+{q:'Pipeline texnologiyasi nimani taʼminlaydi?',o:['Buyruq bosqichlari boshqa buyruqlar bosqichlari bilan bir vaqtda bajariladi','Protsessor tezligi kamayadi','Faqat RAM hajmi oshadi','Buyruqlar oʻchiriladi'],a:0,t:'Pipeline'},
+{q:'RISC arxitekturasi uchun qaysi xususiyat toʻgʻri?',o:['Murakkab va uzun buyruqlar koʻp','Sodda va qisqa buyruqlar toʻplami','Registrlar umuman yoʻq','Faqat bitta yadro bor'],a:1,t:'CISC va RISC'}];
+const fmt=x=>`${x[0]} R${x[1]+1}, R${x[2]+1}`;
+const calc=(x,r)=>x[0]=='ADD'?r[x[1]]+r[x[2]]:r[x[1]]-r[x[2]];
+(function(){for(let t=0;t<3;t++){const r=[...TASK[t].r];TASK[t].i.forEach(x=>r[x[1]]=calc(x,r));console.assert(JSON.stringify(r)==JSON.stringify(EXP[t]),'Xato: '+(t+1)+'-jamoa');}console.log('Registr qiymatlari tekshirildi: OK')})();
+const def=()=>({screen:'home',team:0,st:[0,0,0],started:false,paused:false,t:0,sc:[[0,0,0,0],[0,0,0,0],[0,0,0,0]],done:[0,0,0],p:{}});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||def()}catch(e){S=def()}
+let sel=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const tot=t=>S.sc[t].reduce((a,b)=>a+b,0);
+const INIT=[()=>({m:{}}),()=>({o:[null,null,null,null],ok:0,sel:[[],[],[],[]],cok:[0,0,0,0],bad:[0,0,0,0]}),()=>({i:0,ph:0,r:[...TASK[S.team].r],pc:0,ir:'',dec:'',calc:null,last:-1}),()=>({ans:null,wrong:[]})];
+const cur=()=>{const k=S.team+'-'+S.st[S.team];return S.p[k]||(S.p[k]=INIT[S.st[S.team]]())};
+const mm=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function msg(t,c){const m=$('#msg');if(m){m.textContent=t;m.className=c||''}}
+function head(){$('#scores').innerHTML=[0,1,2].map(i=>`<div class="tc ${i==S.team&&S.screen!='final'?'on':''}">${i+1}-JAMOA <b>${tot(i)}</b>${S.done[i]?' ✓':''}</div>`).join('');$('#tm').textContent=mm(S.t)}
+function title(n,d){return `<h2>${S.team+1}-JAMOA · ${n+1}-BOSQICH: ${BN[n]}</h2><p class="sub">${d}</p>`}
+function render(){sel=null;head();const m=$('#main');
+ if(S.screen=='home')home(m);else if(S.screen=='final')fin(m);else[s1,s2,s3,s4][S.st[S.team]](m);
+ $('#pause').classList.toggle('show',S.paused)}
+function rankHTML(){return [0,1,2].sort((a,b)=>tot(b)-tot(a)).map((t,k)=>`<div><span>${k+1}. ${t+1}-JAMOA</span><b>${tot(t)} ball</b></div>`).join('')}
+function home(m){m.innerHTML=`<div class="hero"><div class="chip4"></div><h1>CPU SIMULATOR</h1><p>Zamonaviy protsessorlarning ishlash prinsipi</p></div>
+<div class="teams">${[0,1,2].map(i=>`<div class="team ${i==S.team?'on':''}" data-t="${i}"><div class="n">${i+1}-JAMOA</div><div class="s">${tot(i)}</div><div>${S.done[i]?'✓ tugatdi':i==S.team?'Tanlangan':'Tanlash uchun bosing'}</div></div>`).join('')}</div>
+<div style="text-align:center"><button class="btn big" data-a="start">${S.started?'Davom etish':'Oʻyinni boshlash'}</button></div>
+<div class="rank"><h2>Jamoalar reytingi</h2>${rankHTML()}</div>`}
+function s1(m){const p=cur();m.innerHTML=title(0,'Komponentni vazifasi bilan bogʻlang: sudrab tashlang yoki avval komponentni, keyin vazifani bosing. Har bir toʻgʻri juftlik — 10 ball.')+
+`<div class="cols"><div>${C.map((c,i)=>`<div class="it ${p.m[i]?'ok':''}" draggable="true" data-side="c" data-i="${i}"><b>${c[0]}</b></div>`).join('')}</div>
+<div>${PERM[S.team].map(i=>`<div class="it ${p.m[i]?'ok':''}" draggable="true" data-side="f" data-i="${i}">${C[i][1]}</div>`).join('')}</div></div><div id="msg"></div>`;
+ const n=Object.keys(p.m).length;msg(n==7?`✅ Barcha juftliklar toʻgʻri! Bosqich balli: ${S.sc[S.team][0]}. Keyingi bosqichga oʻting.`:`Topilgan juftliklar: ${n}/7`,n==7?'ok':'')}
+function pick(side,i,el){const p=cur();if(p.m[i])return;
+ if(sel&&sel.side!=side){const c=side=='c'?i:sel.i,f=side=='f'?i:sel.i;sel=null;pair(c,f)}
+ else{sel={side,i};document.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel')}}
+function pair(c,f){const p=cur();if(p.m[c]||p.m[f])return;
+ if(c===f){p.m[c]=1;S.sc[S.team][0]=10*Object.keys(p.m).length;save();render()}
+ else{document.querySelectorAll(`[data-side=c][data-i="${c}"],[data-side=f][data-i="${f}"]`).forEach(x=>{x.classList.add('bad');setTimeout(()=>x.classList.remove('bad'),700)});sel=null;msg('❌ Notoʻgʻri juftlik — qayta urinib koʻring','bad')}}
+function sc2(){const p=cur();S.sc[S.team][1]=10*p.ok}
+function s2(m){const p=cur();const pool=SH[S.team].filter(i=>!p.o.includes(i));
+ m.innerHTML=title(1,'Bosqichlarni toʻgʻri ketma-ketlikda joylashtiring: sudrab tashlang yoki kartani bosing. Toʻgʻri javob — 10 ball.')+
+`<div class="slots">${p.o.map((v,k)=>`<div class="slot ${p.ok?'ok':''}" data-sl="${k}">${v===null?(k+1)+'-oʻrin':(k+1)+'. '+ST[v][0]}</div>`).join('')}</div>
+<div class="cols">${pool.map(i=>`<div class="it" draggable="true" data-s="${i}"><b>${ST[i][0]}</b><small>${ST[i][1]}</small></div>`).join('')}</div>
+<button class="btn" data-a="ord" ${p.ok?'disabled':''}>Ketma-ketlikni tekshirish</button>
+<div id="msg"></div>`;
+ msg(p.ok?`✅ Toʻgʻri ketma-ketlik! Bosqich balli: ${S.sc[S.team][1]} / 10`:`Bosqich balli: ${S.sc[S.team][1]} / 10`,p.ok?'ok':'')}
+function s3(m){const p=cur(),T=TASK[S.team],fin=p.i>=3,x=T.i[p.i];
+ m.innerHTML=title(2,'Buyruqlarni FETCH → DECODE → EXECUTE → STORE tartibida bajaring. Har bir toʻgʻri buyruq — 20 ball.')+
+`<div class="pipe">${ST.map((s,i)=>`<div class="ps ${!fin&&p.ph==i?'act':''} ${fin||p.ph>i?'dn':''}">${s[0]}</div>`).join('<i class="ar"></i>')}</div>
+<div class="cpu"><div class="box">PC = ${p.pc}</div><div class="box">IR = ${p.ir||'—'}</div><div class="box">CU: ${p.dec||'—'}</div></div>
+<ol class="ins">${T.i.map((y,k)=>`<li class="${k<p.i?'dn':k==p.i?'cur':''}">${k+1}. ${fmt(y)}</li>`).join('')}</ol>
+<div class="regs">${p.r.map((v,i)=>`<div class="reg ${!fin&&p.ph==3?'tgt':''} ${p.last==i?'pop':''}" data-r="${i}">R${i+1}<b>${v}</b></div>`).join('')}</div>
+<div id="act">${fin?'<h2>✅ Barcha buyruqlar bajarildi!</h2>':p.ph==0?`<button class="btn big" data-a="fetch">FETCH — buyruqni olish</button>`:p.ph==1?`<button class="btn big" data-a="dec">DECODE — buyruqni tahlil qilish</button>`:p.ph==2?`<b>EXECUTE:</b> ${fmt(x)} natijasini hisoblang &nbsp;<input id="inp" type="number"> <button class="btn" data-a="calc">Hisoblash</button>`:`<b>STORE:</b> natija <b>${p.calc}</b> — uni yoziladigan registrni bosing.`}</div><div id="msg"></div>`;
+ msg(fin?`Bosqich balli: ${S.sc[S.team][2]} / 60. Yakuniy: R1=${p.r[0]}, R2=${p.r[1]}, R3=${p.r[2]}`:p.ph==0?`${p.i+1}-buyruq: ${fmt(x)} (${'R'+(x[1]+1)} = R${x[1]+1} ${x[0]=='ADD'?'+':'−'} R${x[2]+1})`:'',fin?'ok':'')}
+function act(a){const p=cur();
+ if(a=='start'){S.started=true;S.screen='play';save();render();return}
+ if(a=='ord'){if(p.o.includes(null))return msg('Avval hamma bosqichlarni joylashtiring','bad');
+  if(p.o.every((v,k)=>v===k)){p.ok=1;sc2();save();render()}else{document.querySelectorAll('.slot').forEach(x=>x.classList.add('bad'));setTimeout(()=>document.querySelectorAll('.slot').forEach(x=>x.classList.remove('bad')),700);msg('❌ Ketma-ketlik notoʻgʻri, qayta urinib koʻring','bad')}return}
+ if(a=='cmp'){let w=0;for(let k=0;k<4;k++)if(!p.cok[k]){if(JSON.stringify([...p.sel[k]].sort())==JSON.stringify(ANS[k]))p.cok[k]=1;else{p.bad[k]=1;w++}}
+  sc2();save();render();if(w)msg(`❌ ${w} ta qatorda xato bor, qayta urinib koʻring`,'bad');return}
+ if(a=='fetch'){const x=TASK[S.team].i[p.i];p.ir=fmt(x);p.last=-1;p.ph=1;save();render();return}
+ if(a=='dec'){const x=TASK[S.team].i[p.i];p.dec=`${x[0]}, qabul: R${x[1]+1}, manba: R${x[2]+1}`;p.ph=2;save();render();return}
+ if(a=='calc'){const v=parseInt($('#inp').value,10);if(isNaN(v))return msg('Son kiriting','bad');
+  if(v===calc(TASK[S.team].i[p.i],p.r)){p.calc=v;p.ph=3;save();render();msg('✅ Toʻgʻri! Endi natijani registrga yozing.','ok')}else msg('❌ Notoʻgʻri hisob. Qayta urinib koʻring.','bad')}}
+function store(r){const p=cur();if(S.st[S.team]!=2||p.i>=3||p.ph!=3)return;const x=TASK[S.team].i[p.i];
+ if(r!==x[1]){const e=document.querySelector(`[data-r="${r}"]`);e.style.borderColor='var(--rd)';return msg(`❌ R${r+1} notoʻgʻri registr. Qayta urinib koʻring.`,'bad')}
+ p.r[r]=p.calc;p.last=r;p.i++;p.ph=0;p.pc++;p.ir='';p.dec='';p.calc=null;S.sc[S.team][2]=20*p.i;save();render()}
+function s4(m){const p=cur(),q=BQ[S.team];
+ m.innerHTML=title(3,`Mavzu: ${q.t}. Toʻgʻri javob — 10 ball.`)+`<h2 style="margin:16px 0">${q.q}</h2>${q.o.map((o,i)=>`<div class="it ${p.ans===i?'ok':''} ${p.wrong.includes(i)?'bad':''}" data-o="${i}">${'ABCD'[i]}) ${o}</div>`).join('')}<div id="msg"></div>`;
+ msg(p.ans!==null?'✅ Toʻgʻri! Jamoa topshiriqlarini yakunlash uchun «Keyingi bosqich» tugmasini bosing.':'Javobni tanlang.',p.ans!==null?'ok':'')}
+function bonus(i){const p=cur();if(S.st[S.team]!=3||p.ans!==null||p.wrong.includes(i))return;
+ if(i===BQ[S.team].a){p.ans=i;S.sc[S.team][3]=10}else p.wrong.push(i);save();render();if(p.ans===null)msg('❌ Notoʻgʻri, boshqa variantni tanlang','bad')}
+function table(){return `<table><tr><th>Jamoa</th>${BN.map((b,i)=>`<th>${i+1}-bosqich</th>`).join('')}<th>Jami</th></tr>${[0,1,2].map(t=>`<tr><td>${t+1}-JAMOA</td>${S.sc[t].map(v=>`<td>${v}</td>`).join('')}<td><b>${tot(t)}</b></td></tr>`).join('')}</table>`}
+function fin(m){const o=[0,1,2].sort((a,b)=>tot(b)-tot(a)),top=tot(o[0]),w=o.filter(t=>tot(t)==top);
+ const col=['#3b82f6','#8b5cf6','#22c55e','#facc15'];
+ m.innerHTML=`<div class="conf">${Array.from({length:60},()=>`<s style="left:${Math.random()*100}%;animation-delay:${Math.random()*4}s;background:${col[Math.floor(Math.random()*4)]}"></s>`).join('')}</div>
+<h1>🏆 ${w.length>1?'DURANG: '+w.map(t=>(t+1)+'-JAMOA').join(', '):'G‘OLIB: '+(o[0]+1)+'-JAMOA'}</h1>
+<div class="pod"><div class="p2"><h2>2-oʻrin</h2>${o[1]+1}-JAMOA<br><b>${tot(o[1])}</b></div><div class="p1"><h2>🥇 1-oʻrin</h2>${o[0]+1}-JAMOA<br><b>${tot(o[0])}</b></div><div class="p3"><h2>3-oʻrin</h2>${o[2]+1}-JAMOA<br><b>${tot(o[2])}</b></div></div>${table()}`}
+function finishTeam(){S.done[S.team]=1;const n=[1,2,0].map(k=>(S.team+k)%3).find(t=>!S.done[t]);
+ if(n===undefined)S.screen='final';else{S.team=n;S.screen='play'}save();render()}
+function setPause(v){if(!S.started)return;S.paused=v;save();render()}
+$('#bStart').onclick=()=>act('start');
+$('#bPause').onclick=()=>setPause(true);$('#bResume').onclick=()=>setPause(false);
+$('#bNext').onclick=()=>{if(S.screen!='play')return;if(S.st[S.team]<3)S.st[S.team]++;else return finishTeam();save();render()};
+$('#bTeam').onclick=()=>{if(S.screen=='final')return;const n=[1,2].map(k=>(S.team+k)%3).find(t=>!S.done[t]);if(n!==undefined){S.team=n;save();render()}};
+$('#bRes').onclick=()=>{$('#mt').innerHTML=table();$('#modal').classList.add('show')};
+$('#bReset').onclick=()=>$('#rst').classList.add('show');
+$('#rNo').onclick=()=>$('#rst').classList.remove('show');
+$('#rYes').onclick=()=>{S=def();try{localStorage.removeItem(KEY)}catch(e){}$('#rst').classList.remove('show');$('#modal').classList.remove('show');render()};
+const M=$('#main');
+M.addEventListener('click',e=>{if(S.paused)return;const t=e.target.closest('[data-t],[data-a],[data-side],[data-s],[data-sl],[data-c],[data-r],[data-o]');if(!t)return;const d=t.dataset;
+ if(d.t!==undefined){S.team=+d.t;save();render()}
+ else if(d.a)act(d.a);
+ else if(d.side)pick(d.side,+d.i,t);
+ else if(d.s!==undefined){const p=cur(),k=p.o.indexOf(null);if(k>=0&&!p.ok){p.o[k]=+d.s;save();render()}}
+ else if(d.sl!==undefined){const p=cur();if(!p.ok&&p.o[+d.sl]!==null){p.o[+d.sl]=null;save();render()}}
+ else if(d.c){const [k,j]=d.c.split(',').map(Number),p=cur();if(p.cok[k])return;const i=p.sel[k].indexOf(j);i<0?p.sel[k].push(j):p.sel[k].splice(i,1);p.bad[k]=0;save();render()}
+ else if(d.r!==undefined)store(+d.r);
+ else if(d.o!==undefined)bonus(+d.o)});
+M.addEventListener('dragstart',e=>{const t=e.target.closest('[data-side],[data-s]');if(!t)return;e.dataTransfer.setData('text',t.dataset.side?`c:${t.dataset.side}:${t.dataset.i}`:`s:${t.dataset.s}`)});
+M.addEventListener('dragover',e=>{if(e.target.closest('[data-side],[data-sl]'))e.preventDefault()});
+M.addEventListener('drop',e=>{e.preventDefault();if(S.paused)return;const v=(e.dataTransfer.getData('text')||'').split(':'),t=e.target.closest('[data-side],[data-sl]');if(!t)return;
+ if(v[0]=='c'&&t.dataset.side&&t.dataset.side!=v[1]){const i=+t.dataset.i,j=+v[2];v[1]=='c'?pair(j,i):pair(i,j)}
+ else if(v[0]=='s'&&t.dataset.sl!==undefined){const p=cur();if(!p.ok){p.o[+t.dataset.sl]=+v[1];save();render()}}});
+setInterval(()=>{if(S.started&&!S.paused&&S.screen!='final'){S.t++;save();$('#tm').textContent=mm(S.t)}},1000);
+render();
+</script>
+</body>
+</html>
